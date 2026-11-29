@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { PageHeader } from "@/components/page-header";
+import { RoundCard } from "@/components/round-card";
 import { createClient } from "@/lib/supabase/server";
 import { ChangeDeck, type DeckOption } from "../change-deck";
 import { CloseForm } from "./close-form";
@@ -24,12 +25,6 @@ type MatchRow = {
 };
 
 const dateFmt = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-
-const RESULT = {
-  win: { text: "Vinto", cls: "bg-brand-green" },
-  loss: { text: "Perso", cls: "bg-brand-red" },
-  bye: { text: "BYE", cls: "bg-brand-pink" },
-} as const;
 
 async function TrackLoader() {
   await connection(); // usa l'ora corrente: niente prerender
@@ -117,6 +112,7 @@ async function TrackLoader() {
 
   const matches = matchData ?? [];
   const names = new Map(allLeaders.map((l) => [l.card_code, l.name]));
+  const images = new Map(allLeaders.map((l) => [l.card_code, l.image_path ?? null]));
   const count = (r: MatchRow["result"]) => matches.filter((m) => m.result === r).length;
   const myLeader = details?.leader_code ?? null;
 
@@ -139,28 +135,17 @@ async function TrackLoader() {
         <section className="space-y-2">
           <ul className="space-y-2">
             {matches.map((m) => (
-              <li key={m.round} className="brutal-card flex items-center justify-between gap-2 p-3">
-                <div>
-                  <p className="text-xs font-bold uppercase">Round {m.round}</p>
-                  <p className="font-bold leading-tight">
-                    {m.opponent_leader_code
-                      ? `${m.opponent_leader_code} · ${names.get(m.opponent_leader_code) ?? ""}`
-                      : m.result === "bye"
-                        ? "Nessun avversario"
-                        : "Avversario n/d"}
-                  </p>
-                  {m.won_dice !== null && (
-                    <p className="text-xs">
-                      Dado {m.won_dice ? "vinto" : "perso"}
-                      {m.went_first !== null && ` · ${m.went_first ? "primo" : "secondo"}`}
-                    </p>
-                  )}
-                  {m.notes && <p className="mt-1 text-sm italic">{m.notes}</p>}
-                </div>
-                <span className={`border-2 border-ink px-2 py-1 text-xs font-black uppercase ${RESULT[m.result].cls}`}>
-                  {RESULT[m.result].text}
-                </span>
-              </li>
+              <RoundCard
+                key={m.round}
+                round={m.round}
+                result={m.result}
+                opponentCode={m.opponent_leader_code}
+                opponentName={(m.opponent_leader_code ? names.get(m.opponent_leader_code) : null) ?? null}
+                imagePath={(m.opponent_leader_code ? images.get(m.opponent_leader_code) : null) ?? null}
+                wonDice={m.won_dice}
+                wentFirst={m.went_first}
+                notes={m.notes}
+              />
             ))}
           </ul>
           <form action={undoLastRound}>

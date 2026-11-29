@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
+import { RoundCard } from "@/components/round-card";
 import { ImageActions } from "@/components/image-actions";
 import { createClient } from "@/lib/supabase/server";
 import { canManageShop } from "@/lib/shop-access";
@@ -28,12 +29,6 @@ type MatchRow = {
 
 const SLUG = /^[a-z0-9-]{1,80}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-const RESULT = {
-  win: { text: "Vinto", cls: "bg-brand-green" },
-  loss: { text: "Perso", cls: "bg-brand-red" },
-  bye: { text: "BYE", cls: "bg-brand-pink" },
-} as const;
 
 // Dettaglio di un risultato registrato da un giocatore su un torneo del negozio: sola lettura, con le immagini.
 async function PlayerResult({ params }: { params: Promise<{ slug: string; id: string; pid: string }> }) {
@@ -83,8 +78,8 @@ async function PlayerResult({ params }: { params: Promise<{ slug: string; id: st
   const codes = [...new Set([details?.leader_code, ...matches.map((m) => m.opponent_leader_code)].filter((c): c is string => !!c))];
   const [{ data: leaders }, { data: deck }, { data: deckCards }] = await Promise.all([
     codes.length > 0
-      ? op.from("leaders").select("card_code, name").in("card_code", codes)
-      : Promise.resolve({ data: [] as { card_code: string; name: string }[] }),
+      ? op.from("leaders").select("card_code, name, image_path").in("card_code", codes)
+      : Promise.resolve({ data: [] as { card_code: string; name: string; image_path: string | null }[] }),
     details?.deck_id
       ? op.from("decks").select("name, decklist_text").eq("id", details.deck_id).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -94,6 +89,7 @@ async function PlayerResult({ params }: { params: Promise<{ slug: string; id: st
   ]);
 
   const names = new Map((leaders ?? []).map((l) => [l.card_code, l.name]));
+  const images = new Map((leaders ?? []).map((l) => [l.card_code, l.image_path as string | null]));
   const label = (code: string | null) => (code ? `${code} · ${names.get(code) ?? ""}` : null);
   const totalCards = (deckCards ?? []).reduce((sum, c) => sum + c.qty, 0);
 
@@ -129,23 +125,16 @@ async function PlayerResult({ params }: { params: Promise<{ slug: string; id: st
         ) : (
           <ul className="space-y-2">
             {matches.map((m) => (
-              <li key={m.round} className="brutal-card flex items-center justify-between gap-2 p-3">
-                <div>
-                  <p className="text-xs font-bold uppercase">Round {m.round}</p>
-                  <p className="font-bold leading-tight">
-                    {m.result === "bye" ? "Nessun avversario" : (label(m.opponent_leader_code) ?? "Avversario n/d")}
-                  </p>
-                  {m.won_dice !== null && (
-                    <p className="text-xs">
-                      Dado {m.won_dice ? "vinto" : "perso"}
-                      {m.went_first !== null && ` · ${m.went_first ? "primo" : "secondo"}`}
-                    </p>
-                  )}
-                </div>
-                <span className={`border-2 border-ink px-2 py-1 text-xs font-black uppercase ${RESULT[m.result].cls}`}>
-                  {RESULT[m.result].text}
-                </span>
-              </li>
+              <RoundCard
+                key={m.round}
+                round={m.round}
+                result={m.result}
+                opponentCode={m.opponent_leader_code}
+                opponentName={(m.opponent_leader_code ? names.get(m.opponent_leader_code) : null) ?? null}
+                imagePath={(m.opponent_leader_code ? images.get(m.opponent_leader_code) : null) ?? null}
+                wonDice={m.won_dice}
+                wentFirst={m.went_first}
+              />
             ))}
           </ul>
         )}

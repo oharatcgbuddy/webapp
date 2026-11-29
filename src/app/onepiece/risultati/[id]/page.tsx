@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
+import { RoundCard } from "@/components/round-card";
 import { createClient } from "@/lib/supabase/server";
 import { ImageActions } from "@/components/image-actions";
 import { ChangeDeck, type DeckOption } from "../change-deck";
@@ -37,12 +38,6 @@ type MatchRow = {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const dateFmt = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", weekday: "long", day: "numeric", month: "long", year: "numeric" });
-
-const RESULT = {
-  win: { text: "Vinto", cls: "bg-brand-green" },
-  loss: { text: "Perso", cls: "bg-brand-red" },
-  bye: { text: "BYE", cls: "bg-brand-pink" },
-} as const;
 
 async function ResultDetail({ params }: { params: Promise<{ id: string }> }) {
   await connection(); // il controllo del token usa l'ora corrente: niente prerender
@@ -96,8 +91,8 @@ async function ResultDetail({ params }: { params: Promise<{ id: string }> }) {
 
   const [{ data: leaders }, { data: deck }, { data: deckCards }, { data: myDecks }] = await Promise.all([
     codes.length > 0
-      ? op.from("leaders").select("card_code, name").in("card_code", codes)
-      : Promise.resolve({ data: [] as { card_code: string; name: string }[] }),
+      ? op.from("leaders").select("card_code, name, image_path").in("card_code", codes)
+      : Promise.resolve({ data: [] as { card_code: string; name: string; image_path: string | null }[] }),
     details?.deck_id
       ? op.from("decks").select("name, decklist_text").eq("id", details.deck_id).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -116,6 +111,7 @@ async function ResultDetail({ params }: { params: Promise<{ id: string }> }) {
   ]);
 
   const names = new Map((leaders ?? []).map((l) => [l.card_code, l.name]));
+  const images = new Map((leaders ?? []).map((l) => [l.card_code, l.image_path as string | null]));
   const label = (code: string | null) => (code ? `${code} · ${names.get(code) ?? ""}` : null);
   const totalCards = (deckCards ?? []).reduce((sum, c) => sum + c.qty, 0);
   const diceKnown = matches.filter((m) => m.won_dice !== null);
@@ -152,7 +148,7 @@ async function ResultDetail({ params }: { params: Promise<{ id: string }> }) {
           )}
           {turnKnown.length > 0 && (
             <span className="border-2 border-ink bg-white px-2 py-1">
-              Primo {turnKnown.filter((m) => m.went_first).length}/{turnKnown.length}
+              1st {turnKnown.filter((m) => m.went_first).length}/{turnKnown.length}
             </span>
           )}
           {diceKnown.length > 0 && (
@@ -170,24 +166,17 @@ async function ResultDetail({ params }: { params: Promise<{ id: string }> }) {
         ) : (
           <ul className="space-y-2">
             {matches.map((m) => (
-              <li key={m.round} className="brutal-card flex items-center justify-between gap-2 p-3">
-                <div>
-                  <p className="text-xs font-bold uppercase">Round {m.round}</p>
-                  <p className="font-bold leading-tight">
-                    {m.result === "bye" ? "Nessun avversario" : (label(m.opponent_leader_code) ?? m.opponent_name ?? "Avversario n/d")}
-                  </p>
-                  {m.won_dice !== null && (
-                    <p className="text-xs">
-                      Dado {m.won_dice ? "vinto" : "perso"}
-                      {m.went_first !== null && ` · ${m.went_first ? "primo" : "secondo"}`}
-                    </p>
-                  )}
-                  {m.notes && <p className="mt-1 text-sm italic">{m.notes}</p>}
-                </div>
-                <span className={`border-2 border-ink px-2 py-1 text-xs font-black uppercase ${RESULT[m.result].cls}`}>
-                  {RESULT[m.result].text}
-                </span>
-              </li>
+              <RoundCard
+                key={m.round}
+                round={m.round}
+                result={m.result}
+                opponentCode={m.opponent_leader_code}
+                opponentName={(m.opponent_leader_code ? names.get(m.opponent_leader_code) : m.opponent_name) ?? null}
+                imagePath={(m.opponent_leader_code ? images.get(m.opponent_leader_code) : null) ?? null}
+                wonDice={m.won_dice}
+                wentFirst={m.went_first}
+                notes={m.notes}
+              />
             ))}
           </ul>
         )}

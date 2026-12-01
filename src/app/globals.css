@@ -29,6 +29,19 @@ html {
   color: var(--ink);
 }
 
+/* Su iPhone l'app aperta dall'icona colora la barra di stato con lo sfondo del documento (theme-color è ignorato):
+   nelle pagine con il banner il documento è giallo e il paglierino lo dipinge il body. Per il body si usa
+   un'immagine di sfondo e non un colore, che iOS preferirebbe a quello del documento. Solo su schermi stretti,
+   dove il body è largo quanto la finestra. */
+@media (max-width: 28rem) {
+  html:has([data-banner]) {
+    background: var(--yellow);
+  }
+  html:has([data-banner]) body {
+    background-image: linear-gradient(var(--paper), var(--paper));
+  }
+}
+
 body {
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;

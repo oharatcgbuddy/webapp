@@ -3,8 +3,9 @@
 import { useActionState, useState } from "react";
 import { startTrack, type ActionState } from "./actions";
 import { LeaderPicker, type LeaderOpt } from "./leader-picker";
+import type { TournamentOpt } from "../tournament-option";
+import { TournamentPicker } from "../tournament-picker";
 
-type TournamentOpt = { id: string; label: string };
 type DeckOpt = { id: string; name: string; leader_code: string | null };
 type ShopOpt = { id: string; label: string };
 
@@ -42,22 +43,7 @@ export function StartForm({
   return (
     <form action={action} className="space-y-4 p-4">
       <section className="brutal-card space-y-3 p-4">
-        <label className={label}>
-          Torneo
-          <select
-            name="tournament_id"
-            value={tournamentId}
-            onChange={(e) => setTournamentId(e.target.value)}
-            className={field}
-          >
-            <option value="">Torneo libero (non in elenco)</option>
-            {tournaments.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <TournamentPicker tournaments={tournaments} value={tournamentId} onChange={setTournamentId} />
         {tournamentId && (
           <p className="text-xs">
             Il negozio che organizza il torneo vedrà il tuo risultato e potrà creare l&apos;immagine. Puoi nasconderlo dal dettaglio del
@@ -65,7 +51,7 @@ export function StartForm({
           </p>
         )}
         {tournaments.length === 0 && (
-          <p className="text-xs">Nessun torneo in corso oggi: puoi usare un torneo libero.</p>
+          <p className="text-xs">Nessun torneo in questo momento: puoi usare un torneo libero.</p>
         )}
         {!tournamentId && (
           <>

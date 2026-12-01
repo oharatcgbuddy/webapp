@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { isoToRomeLocal } from "@/lib/datetime";
 import { createClient } from "@/lib/supabase/server";
 import { parseDecklist } from "@/lib/onepiece/decklist";
 import { resolveBandaiTournament } from "@/lib/tournament-link";
@@ -87,9 +88,13 @@ export async function startTrack(_prev: ActionState, fd: FormData): Promise<Acti
   }
   if (!leaderCode) return { error: "Scegli il tuo leader o incolla una decklist che lo include." };
 
+  // La data del risultato è quella del torneo (in ora italiana), anche se si inizia a tracciare dopo mezzanotte.
+  let playedAt = new Date();
   if (tournamentId) {
-    const { data: t } = await supabase.from("tournaments").select("id").eq("id", tournamentId).maybeSingle();
+    const { data: t } = await supabase.from("tournaments").select("id, starts_at").eq("id", tournamentId).maybeSingle();
     if (!t) return { error: "Torneo non trovato." };
+    // Un torneo che deve ancora iniziare non sposta la data in avanti.
+    playedAt = new Date(Math.min(playedAt.getTime(), new Date(t.starts_at).getTime()));
   }
   // Locale facoltativo per i tornei liberi (nome e logo nelle immagini): deve essere un locale visibile.
   const shopChoice = tournamentId ? "" : text(fd, "shop_id", 40);
@@ -159,7 +164,7 @@ export async function startTrack(_prev: ActionState, fd: FormData): Promise<Acti
     .insert({
       tournament_id: linkedTournamentId || null,
       tcg_id: tcg.id,
-      played_on: new Date().toISOString().slice(0, 10),
+      played_on: isoToRomeLocal(playedAt.toISOString()).slice(0, 10),
       standalone_label: linkedTournamentId ? null : label,
       ...(shopChoice ? { shop_id: shopChoice } : {}),
       closed_at: null,

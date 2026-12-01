@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/page-header";
 import { RoundCard } from "@/components/round-card";
 import { createClient } from "@/lib/supabase/server";
 import { ChangeDeck, type DeckOption } from "../change-deck";
+import { TOURNAMENT_OPTION_COLUMNS, toTournamentOption, type TournamentRow } from "../tournament-option";
 import { CloseForm } from "./close-form";
 import { RoundForm } from "./round-form";
 import { StartForm } from "./start-form";
@@ -24,7 +25,7 @@ type MatchRow = {
   notes: string | null;
 };
 
-const dateFmt = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const dateFmt = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 async function TrackLoader() {
   await connection(); // usa l'ora corrente: niente prerender
@@ -63,28 +64,27 @@ async function TrackLoader() {
   // --- Nessun track aperto: form di avvio ---
   if (!open) {
     const nowDate = new Date();
-    const from = new Date(nowDate.getTime() - 24 * 3600 * 1000).toISOString();
+    // Anche i tornei già iniziati nelle ultime 12 ore: dopo mezzanotte si traccia ancora quello della sera.
+    const from = new Date(nowDate.getTime() - 12 * 3600 * 1000).toISOString();
     const to = new Date(nowDate.getTime() + 12 * 3600 * 1000).toISOString();
 
     const [{ data: tournaments }, { data: decks }, { data: shops }] = await Promise.all([
       supabase
         .from("tournaments")
-        .select("id, title, starts_at")
+        .select(TOURNAMENT_OPTION_COLUMNS)
         .gte("starts_at", from)
         .lte("starts_at", to)
         .neq("status", "cancelled")
         .order("starts_at", { ascending: true })
-        .limit(50),
+        .limit(300) // in ordine di orario: un limite basso taglierebbe i tornei più recenti
+        .overrideTypes<TournamentRow[], { merge: false }>(),
       op.from("decks").select("id, name, leader_code").eq("owner_id", uid).order("created_at", { ascending: false }).limit(50),
       supabase.from("shops").select("id, name, city").eq("status", "approved").order("name").limit(500),
     ]);
 
     return (
       <StartForm
-        tournaments={(tournaments ?? []).map((t) => ({
-          id: t.id,
-          label: `${dateFmt.format(new Date(t.starts_at))} · ${t.title}`,
-        }))}
+        tournaments={(tournaments ?? []).map((t) => toTournamentOption(t, dateFmt, new Date(t.starts_at) <= nowDate))}
         leaders={allLeaders}
         decks={decks ?? []}
         shops={(shops ?? []).map((s) => ({ id: s.id, label: s.city ? `${s.name} (${s.city})` : s.name }))}

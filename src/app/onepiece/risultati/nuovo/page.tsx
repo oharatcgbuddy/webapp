@@ -2,11 +2,12 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { PageHeader } from "@/components/page-header";
 import { createClient } from "@/lib/supabase/server";
+import { TOURNAMENT_OPTION_COLUMNS, toTournamentOption, type TournamentRow } from "../tournament-option";
 import { ResultForm } from "./result-form";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const dateFmt = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "short", year: "numeric" });
+const dateFmt = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", weekday: "short", day: "numeric", month: "short", year: "numeric" });
 
 async function FormLoader({ searchParams }: { searchParams: Promise<{ torneo?: string }> }) {
   await connection(); // usa l'ora corrente: niente prerender
@@ -25,12 +26,13 @@ async function FormLoader({ searchParams }: { searchParams: Promise<{ torneo?: s
   const [{ data: tournaments }, { data: leaders }, { data: decks }, { data: shops }] = await Promise.all([
     supabase
       .from("tournaments")
-      .select("id, title, starts_at")
+      .select(TOURNAMENT_OPTION_COLUMNS)
       .gte("starts_at", since)
       .lte("starts_at", now)
       .neq("status", "cancelled")
       .order("starts_at", { ascending: false })
-      .limit(100),
+      .limit(100)
+      .overrideTypes<TournamentRow[], { merge: false }>(),
     supabase
       .schema("onepiece")
       .from("leaders")
@@ -48,19 +50,23 @@ async function FormLoader({ searchParams }: { searchParams: Promise<{ torneo?: s
 
   const rows = [...(tournaments ?? [])];
   // Il torneo da cui si arriva (?torneo=) va sempre in elenco, anche se non è già iniziato o è più vecchio di 90 giorni.
-  if (initial && !rows.some((t) => t.id === initial)) {
-    const { data: t } = await supabase
-      .from("tournaments")
-      .select("id, title, starts_at")
-      .eq("id", initial)
-      .neq("status", "cancelled")
-      .maybeSingle();
-    if (t) rows.unshift(t);
+  // Sta in cima, così la scelta già fatta si vede senza scorrere.
+  if (initial) {
+    const i = rows.findIndex((t) => t.id === initial);
+    if (i >= 0) {
+      rows.unshift(...rows.splice(i, 1));
+    } else {
+      const { data: t } = await supabase
+        .from("tournaments")
+        .select(TOURNAMENT_OPTION_COLUMNS)
+        .eq("id", initial)
+        .neq("status", "cancelled")
+        .maybeSingle()
+        .overrideTypes<TournamentRow, { merge: false }>();
+      if (t) rows.unshift(t);
+    }
   }
-  const options = rows.map((t) => ({
-    id: t.id,
-    label: `${dateFmt.format(new Date(t.starts_at))} · ${t.title}`,
-  }));
+  const options = rows.map((t) => toTournamentOption(t, dateFmt));
 
   return (
     <ResultForm

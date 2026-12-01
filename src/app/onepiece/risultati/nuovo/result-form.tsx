@@ -2,6 +2,7 @@
 
 import { useActionState, useRef, useState } from "react";
 import { saveResult, type ActionState } from "./actions";
+import { tournamentsOfDay } from "./day-actions";
 import { LeaderPicker, type LeaderOpt } from "../track/leader-picker";
 import type { TournamentOpt } from "../tournament-option";
 import { TournamentPicker } from "../tournament-picker";
@@ -78,6 +79,23 @@ export function ResultForm({
   const [deckChoice, setDeckChoice] = useState("");
   const [matches, setMatches] = useState<MatchRow[]>([]);
   const nextKey = useRef(0);
+  // Filtro per data: "" = i tornei più recenti, già caricati con la pagina.
+  const [day, setDay] = useState("");
+  const [found, setFound] = useState<{ day: string; items: TournamentOpt[]; error?: string } | null>(null);
+  const wantedDay = useRef("");
+  const searching = day !== "" && found?.day !== day;
+  const listed = day === "" ? tournaments : found?.day === day ? found.items : [];
+
+  async function pickDay(next: string) {
+    setDay(next);
+    setFound(null);
+    setTournamentId(""); // la scelta precedente potrebbe non essere più in elenco
+    wantedDay.current = next;
+    if (!next) return;
+    const res = await tournamentsOfDay(next).catch(() => ({ error: "Impossibile cercare i tornei. Riprova." }));
+    if (wantedDay.current !== next) return; // nel frattempo è stata scelta un'altra data
+    setFound("error" in res ? { day: next, items: [], error: res.error } : { day: next, items: res.items });
+  }
   // Un mazzo salvato decide il leader: il selettore compare solo senza mazzo o con una decklist nuova.
   const savedDeck = decks.find((d) => d.id === deckChoice && d.leader_code) ?? null;
 
@@ -109,7 +127,23 @@ export function ResultForm({
   return (
     <form action={action} className="space-y-4 p-4">
       <section className="brutal-card space-y-3 p-4">
-        <TournamentPicker tournaments={tournaments} value={tournamentId} onChange={setTournamentId} />
+        <div>
+          <label className={label}>
+            Cerca per data
+            <input type="date" max={today} value={day} onChange={(e) => pickDay(e.target.value)} className={field} />
+          </label>
+          {day && (
+            <button type="button" onClick={() => pickDay("")} className="mt-2 text-sm font-bold underline">
+              Tutte le date
+            </button>
+          )}
+        </div>
+        <TournamentPicker tournaments={listed} value={tournamentId} onChange={setTournamentId} />
+        {day && (
+          <p role="status" className="text-sm font-bold">
+            {searching ? "Cerco…" : (found?.error ?? (listed.length === 0 ? "Nessun torneo in questa data." : ""))}
+          </p>
+        )}
 
         {tournamentId && (
           <p className="text-xs">

@@ -4,7 +4,8 @@ import Link from "next/link";
 export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     // Niente bordo in alto: il giallo del banner continua nella barra di stato del telefono (data-banner, vedi globals.css).
-    <header data-banner className="flex items-center justify-between gap-3 border-b-[3px] border-ink bg-brand-yellow px-4 pb-4 pt-[max(1.5rem,env(safe-area-inset-top))]">
+    // Nell'app installata la barra di stato lascia già spazio sopra: il margine del banner quasi non serve.
+    <header data-banner className="flex items-center justify-between gap-3 border-b-[3px] border-ink bg-brand-yellow px-4 pb-4 pt-[max(1.5rem,env(safe-area-inset-top))] [@media(display-mode:standalone)]:pt-[max(0.25rem,env(safe-area-inset-top))]">
       <div className="min-w-0">
         <h1 className="text-3xl font-black uppercase tracking-tight">{title}</h1>
         {subtitle && <p className="mt-1 text-sm font-medium">{subtitle}</p>}

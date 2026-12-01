@@ -3,6 +3,7 @@
 import { useActionState, useRef, useState } from "react";
 import { saveResult, type ActionState } from "./actions";
 import { tournamentsOfDay } from "./day-actions";
+import { LeaderCard } from "../track/leader-card";
 import { LeaderPicker, type LeaderOpt } from "../track/leader-picker";
 import type { TournamentOpt } from "../tournament-option";
 import { TournamentPicker } from "../tournament-picker";
@@ -229,9 +230,7 @@ export function ResultForm({
         )}
 
         {savedDeck ? (
-          <p className="border-[3px] border-ink bg-brand-yellow p-3 text-sm font-bold">
-            Leader del mazzo: {savedDeck.leader_code} · {leaders.find((l) => l.card_code === savedDeck.leader_code)?.name ?? ""}
-          </p>
+          <LeaderCard code={savedDeck.leader_code!} leader={leaders.find((l) => l.card_code === savedDeck.leader_code)} />
         ) : (
           <LeaderPicker
             name="leader_code"

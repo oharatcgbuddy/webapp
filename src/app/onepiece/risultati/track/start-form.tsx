@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { startTrack, type ActionState } from "./actions";
+import { LeaderCard } from "./leader-card";
 import { LeaderPicker, type LeaderOpt } from "./leader-picker";
 import type { TournamentOpt } from "../tournament-option";
 import { TournamentPicker } from "../tournament-picker";
@@ -93,9 +94,7 @@ export function StartForm({
 
       <section className="brutal-card space-y-3 p-4">
         {savedDeck ? (
-          <p className="border-[3px] border-ink bg-brand-yellow p-3 text-sm font-bold">
-            Leader del mazzo: {savedDeck.leader_code} · {leaders.find((l) => l.card_code === savedDeck.leader_code)?.name ?? ""}
-          </p>
+          <LeaderCard code={savedDeck.leader_code!} leader={leaders.find((l) => l.card_code === savedDeck.leader_code)} />
         ) : (
           <LeaderPicker
             name="leader_code"

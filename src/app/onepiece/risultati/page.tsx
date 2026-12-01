@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { computeStats, winRate, type Bucket, type MatchStat } from "@/lib/onepiece/stats";
+import { ResultShopLine, type ResultShop } from "./result-shop";
 
 type Row = {
   id: string;
@@ -13,7 +14,7 @@ type Row = {
   players_count: number | null;
   wins: number;
   losses: number;
-  tournaments: { title: string } | null;
+  tournaments: { title: string; shops: ResultShop | null } | null;
 };
 
 const dateFmt = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "numeric", month: "short", year: "numeric" });
@@ -47,7 +48,7 @@ async function Results() {
 
   const { data, error } = await supabase
     .from("participations")
-    .select("id, played_on, standalone_label, placement, players_count, wins, losses, tournaments(title), tcgs!inner(slug)")
+    .select("id, played_on, standalone_label, placement, players_count, wins, losses, tournaments(title, shops(name, logo_url)), tcgs!inner(slug)")
     .eq("tcgs.slug", "onepiece")
     .eq("user_id", auth.user?.id ?? "")
     .not("closed_at", "is", null) // i track in corso si vedono solo in /risultati/track
@@ -74,7 +75,7 @@ async function Results() {
 
   // Statistiche: record dai risultati, il resto dai round tracciati.
   const ids = data.map((r) => r.id);
-  const [{ data: matchData }, { data: detailData }, { data: leaderData }] = await Promise.all([
+  const [{ data: matchData }, { data: detailData }, { data: leaderData }, { data: shopData }] = await Promise.all([
     op
       .from("matches")
       .select("participation_id, result, won_dice, opponent_leader_code")
@@ -82,7 +83,14 @@ async function Results() {
       .overrideTypes<MatchStat[], { merge: false }>(),
     op.from("participation_details").select("participation_id, leader_code").in("participation_id", ids),
     op.from("leaders").select("card_code, name"),
+    // Locale scelto a mano nei tornei liberi (query a parte: se fallisce, l'elenco resta).
+    supabase
+      .from("participations")
+      .select("id, shop:shops(name, logo_url)")
+      .in("id", ids)
+      .overrideTypes<{ id: string; shop: ResultShop | null }[], { merge: false }>(),
   ]);
+  const chosenShops = new Map((shopData ?? []).map((s) => [s.id, s.shop]));
 
   const stats = computeStats(
     matchData ?? [],
@@ -122,26 +130,34 @@ async function Results() {
       </section>
 
       <ul className="space-y-4">
-        {data.map((r) => (
-          <li key={r.id} className="brutal-card p-4">
-            <p className="text-sm font-bold uppercase">{dateFmt.format(new Date(r.played_on))}</p>
-            <h2 className="text-lg font-black leading-tight">
-              <Link href={`/onepiece/risultati/${r.id}`} className="underline decoration-[3px]">
-                {r.tournaments?.title ?? r.standalone_label}
-              </Link>
-            </h2>
-            <p className="mt-2 flex flex-wrap gap-2 text-xs font-bold">
-              <span className="border-2 border-ink bg-brand-green px-2 py-1">
-                {r.wins}V · {r.losses}S
-              </span>
-              {r.placement && (
-                <span className="border-2 border-ink bg-brand-yellow px-2 py-1">
-                  {r.placement}° {r.players_count ? `su ${r.players_count}` : ""}
-                </span>
+        {data.map((r) => {
+          const shop = r.tournaments?.shops ?? chosenShops.get(r.id);
+          return (
+            <li key={r.id} className="brutal-card p-4">
+              <p className="text-sm font-bold uppercase">{dateFmt.format(new Date(r.played_on))}</p>
+              <h2 className="text-lg font-black leading-tight">
+                <Link href={`/onepiece/risultati/${r.id}`} className="underline decoration-[3px]">
+                  {r.tournaments?.title ?? r.standalone_label}
+                </Link>
+              </h2>
+              {shop && (
+                <div className="mt-2">
+                  <ResultShopLine shop={shop} />
+                </div>
               )}
-            </p>
-          </li>
-        ))}
+              <p className="mt-2 flex flex-wrap gap-2 text-xs font-bold">
+                <span className="border-2 border-ink bg-brand-green px-2 py-1">
+                  {r.wins}V · {r.losses}S
+                </span>
+                {r.placement && (
+                  <span className="border-2 border-ink bg-brand-yellow px-2 py-1">
+                    {r.placement}° {r.players_count ? `su ${r.players_count}` : ""}
+                  </span>
+                )}
+              </p>
+            </li>
+          );
+        })}
       </ul>
     </>
   );

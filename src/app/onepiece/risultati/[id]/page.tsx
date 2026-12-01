@@ -6,6 +6,7 @@ import { RoundCard } from "@/components/round-card";
 import { createClient } from "@/lib/supabase/server";
 import { ImageActions } from "@/components/image-actions";
 import { ChangeDeck, type DeckOption } from "../change-deck";
+import { ResultShopLine, type ResultShop } from "../result-shop";
 import { ChangeShop, type ShopOption } from "../change-shop";
 import { ShopVisibility } from "../shop-visibility";
 import { DeleteButton } from "./delete-button";
@@ -22,7 +23,7 @@ type Detail = {
   notes: string | null;
   closed_at: string | null;
   visibility: "inherit" | "private";
-  tournaments: { id: string; title: string; shops: { name: string } | null } | null;
+  tournaments: { id: string; title: string; shops: ResultShop | null } | null;
 };
 
 type MatchRow = {
@@ -52,7 +53,7 @@ async function ResultDetail({ params }: { params: Promise<{ id: string }> }) {
     supabase
       .from("participations")
       .select(
-        "id, user_id, played_on, standalone_label, placement, players_count, wins, losses, notes, closed_at, visibility, tournaments(id, title, shops(name)), tcgs!inner(slug)",
+        "id, user_id, played_on, standalone_label, placement, players_count, wins, losses, notes, closed_at, visibility, tournaments(id, title, shops(name, logo_url)), tcgs!inner(slug)",
       )
       .eq("tcgs.slug", "onepiece")
       .eq("id", id)
@@ -85,6 +86,18 @@ async function ResultDetail({ params }: { params: Promise<{ id: string }> }) {
   ]);
 
   const matches = matchData ?? [];
+
+  // Locale del torneo oppure, nei tornei liberi, quello scelto a mano (query a parte: non rompe la pagina).
+  let shop = data.tournaments?.shops ?? null;
+  if (!shop) {
+    const { data: s } = await supabase
+      .from("participations")
+      .select("shop:shops(name, logo_url)")
+      .eq("id", id)
+      .maybeSingle()
+      .overrideTypes<{ shop: ResultShop | null }, { merge: false }>();
+    shop = s?.shop ?? null;
+  }
   const codes = [
     ...new Set([details?.leader_code, ...matches.map((m) => m.opponent_leader_code)].filter((c): c is string => !!c)),
   ];
@@ -134,6 +147,7 @@ async function ResultDetail({ params }: { params: Promise<{ id: string }> }) {
       <section className="brutal-card space-y-1 p-4">
         <p className="text-sm font-bold uppercase">{dateFmt.format(new Date(data.played_on))}</p>
         <h2 className="text-2xl font-black leading-tight">{data.tournaments?.title ?? data.standalone_label}</h2>
+        {shop && <ResultShopLine shop={shop} />}
         {label(details?.leader_code ?? null) && (
           <p className="text-sm font-bold">Leader: {label(details?.leader_code ?? null)}</p>
         )}

@@ -1,6 +1,6 @@
 // Voti della community sui leader. La soglia vera è nel database (funzione leader_rating_summary):
 // se cambia, vanno aggiornate entrambe.
-export const MIN_VOTES = 6; // "più di 5 voti"
+export const MIN_VOTES = 5;
 export const MAX_SCORE = 10;
 
 // Nel database i voti vanno da 0 a MAX_SCORE; a schermo la scala è centrata sullo zero (-5 … +5),

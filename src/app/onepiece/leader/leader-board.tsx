@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { CARD_RATIO, cardImageUrl } from "@/lib/card-images";
 import {
   CHARTS,
   MIN_VOTES,
@@ -95,22 +97,32 @@ export function LeaderBoard({
         <section className="space-y-2">
           <h2 className="font-black uppercase">Quasi sul grafico</h2>
           <ul className="space-y-2">
-            {pending.map((s) => (
-              <li key={s.leader_code}>
-                <button
-                  type="button"
-                  onClick={() => setSelected([s.leader_code])}
-                  className="brutal-card flex w-full items-center justify-between gap-3 p-3 text-left text-sm"
-                >
-                  <span className="min-w-0 truncate font-bold">
-                    {s.leader_code} · {byCode.get(s.leader_code)?.name}
-                  </span>
-                  <span className="shrink-0 border-2 border-ink bg-brand-yellow px-2 font-black">
-                    {s.votes}/{MIN_VOTES}
-                  </span>
-                </button>
-              </li>
-            ))}
+            {pending.map((s) => {
+              const leader = byCode.get(s.leader_code);
+              const src = cardImageUrl(leader?.image_path, "thumb");
+              return (
+                <li key={s.leader_code}>
+                  <button
+                    type="button"
+                    onClick={() => setSelected([s.leader_code])}
+                    className="brutal-card flex w-full items-center gap-3 p-3 text-left"
+                  >
+                    <span className="block aspect-[5/7] w-14 shrink-0 overflow-hidden border-2 border-ink bg-brand-pink">
+                      {src && (
+                        <Image unoptimized src={src} alt="" width={CARD_RATIO.width} height={CARD_RATIO.height} className="h-full w-full object-cover" />
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-black leading-tight">{leader?.name}</span>
+                      <span className="block text-sm">{s.leader_code}</span>
+                    </span>
+                    <span className="shrink-0 border-2 border-ink bg-brand-yellow px-2 py-1 text-xs font-black">
+                      {s.votes}/{MIN_VOTES}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

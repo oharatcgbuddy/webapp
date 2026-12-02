@@ -2,14 +2,13 @@
 // che il gestore compila dal modulo del proprio negozio).
 // Da lanciare A MANO dal proprio PC (serve il login a TCG+ in Chrome, vedi bandai-events-lib.mjs).
 //
-// Uso (la chiave di servizio si passa solo da riga di comando: non va scritta in nessun file):
-//   SUPABASE_URL=https://<progetto>.supabase.co SUPABASE_SERVICE_ROLE_KEY=<chiave> \
-//     node scripts/sync-bandai-events.mjs [--all | --add ID … | --link slug=ID … | --only ID …] [--go]
+// Uso (URL e chiave di servizio vengono da .env.dev o .env.prod, esclusi da git: vedi bin/sync-bandai.sh):
+//   bin/sync-bandai.sh dev|prod [--all | --add ID … | --link slug=ID … | --only ID …] [--go]
 //
 // Di base si sincronizzano SOLO i locali indicati (--add, --link, --only); per tutti quelli collegati serve --all.
 //
 // Senza --go è una PROVA: scarica gli eventi, controlla tutto, mostra cosa farebbe e non scrive niente.
-// Lo stesso comando vale per dev e prod: cambiano solo URL e chiave.
+// Lo stesso comando vale per dev e prod: cambia solo il primo argomento. Su prod con --go chiede conferma.
 //
 // Opzioni:
 //   --link slug=ID      collega un locale già nel database al suo organizer_id di TCG+ (si può ripetere; di norma lo

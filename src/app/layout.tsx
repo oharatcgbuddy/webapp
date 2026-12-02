@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Space_Grotesk } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import { TabBar } from "@/components/tab-bar";
 import { AppSplash } from "@/components/app-splash";
 import { startupImages } from "@/lib/splash";
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={null}>
           <TabBar />
         </Suspense>
+        <Analytics />
       </body>
     </html>
   );

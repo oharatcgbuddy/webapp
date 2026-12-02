@@ -100,6 +100,9 @@ export default function DecksPage() {
         <Link href="/onepiece/mazzi/nuovo" className="brutal-btn w-full bg-brand-green">
           + Nuovo mazzo
         </Link>
+        <Link href="/onepiece/leader" className="brutal-btn w-full bg-brand-pink">
+          Crowd Ranking dei leader
+        </Link>
         <Suspense fallback={<p>Caricamento…</p>}>
           <Decks />
         </Suspense>

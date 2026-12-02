@@ -54,7 +54,8 @@ export function TabBar() {
       href: `${base}/mazzi`,
       label: "Mazzi",
       color: "bg-brand-red",
-      active: pathname.startsWith(`${base}/mazzi`),
+      // Il Crowd Ranking dei leader si apre da Mazzi.
+      active: pathname.startsWith(`${base}/mazzi`) || pathname.startsWith(`${base}/leader`),
     },
     { href: "/profilo", label: "Profilo", color: "bg-brand-pink", active: pathname.startsWith("/profilo") },
   ];

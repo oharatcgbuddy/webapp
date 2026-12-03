@@ -14,12 +14,14 @@ const END_LABEL =
   "absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap border-2 border-ink bg-brand-yellow p-1 leading-none shadow-brutal-sm";
 
 export function LeaderChart({
+  meta,
   x,
   y,
   points,
   leaders,
   onSelect,
 }: {
+  meta: string;
   x: Metric;
   y: Metric;
   points: Point[];
@@ -34,7 +36,7 @@ export function LeaderChart({
   return (
     <figure className="brutal-card p-4">
       <figcaption className="sr-only">
-        {ax.label} in orizzontale, da {ax.low} a {ax.high}. {ay.label} in verticale, da {ay.low} a {ay.high}.
+        {ax.label} in orizzontale, da {ax.low} a {ax.high}. {ay.label} in verticale, da {ay.low} a {ay.high}. Meta {meta}.
       </figcaption>
       {/* Riquadro quadrato con lo stesso margine sui quattro lati: gli assi si incrociano esattamente al centro
           e le miniature sui bordi restano dentro. */}
@@ -46,6 +48,10 @@ export function LeaderChart({
           <span className={`${END_LABEL} left-0 top-1/2 rotate-180 [writing-mode:vertical-rl]`}>{ax.low}</span>
           <span className={`${END_LABEL} left-full top-1/2 [writing-mode:vertical-rl]`}>{ax.high}</span>
         </div>
+        {/* Il meta di riferimento, nell'angolo in basso a destra: sta sotto le miniature. */}
+        <span aria-hidden className="absolute bottom-1 right-1.5 text-[11px] font-black uppercase leading-none">
+          Meta {meta}
+        </span>
         <div className="relative h-full w-full">
           {/* Assi centrali, con una tacca per ogni punto. */}
           <span aria-hidden className="absolute -inset-x-2 top-1/2 h-1 -translate-y-1/2 bg-ink" />

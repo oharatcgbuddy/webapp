@@ -26,11 +26,13 @@ export type BoardLeader = {
 const PENDING_VISIBLE = 5;
 
 export function LeaderBoard({
+  meta,
   leaders,
   summaries,
   myRatings,
   isDemo,
 }: {
+  meta: string;
   leaders: BoardLeader[];
   summaries: RatingSummary[];
   myRatings: ({ leader_code: string } & Scores)[];
@@ -86,7 +88,7 @@ export function LeaderBoard({
         ))}
       </div>
 
-      <LeaderChart x={chart.x} y={chart.y} points={points} leaders={byCode} onSelect={setSelected} />
+      <LeaderChart meta={meta} x={chart.x} y={chart.y} points={points} leaders={byCode} onSelect={setSelected} />
       <p className="text-sm">
         {points.length === 0
           ? `Il grafico è ancora vuoto: un leader compare quando raccoglie ${MIN_VOTES} voti.`

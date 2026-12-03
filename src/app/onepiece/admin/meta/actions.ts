@@ -36,3 +36,25 @@ export async function saveMeta(_prev: ActionState, fd: FormData): Promise<Action
   revalidatePath("/onepiece/risultati/nuovo");
   return { ok: true };
 }
+
+const RATING_META = /^[A-Z0-9][A-Z0-9 ._-]{0,19}$/;
+
+// Avvia un nuovo meta del Crowd Ranking: il grafico riparte da zero.
+export async function startRatingMeta(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const raw = fd.get("meta");
+  const code = typeof raw === "string" ? raw.trim().toUpperCase() : "";
+  if (!RATING_META.test(code)) return { error: "Nome non valido: fino a 20 lettere o numeri, per esempio OP19." };
+  if (fd.get("confirm") !== "on") return { error: "Conferma che il ranking deve ripartire da zero." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_start_rating_meta", { p_code: code });
+  if (error) {
+    if (error.code === "42501") return { error: "Non sei autorizzato." };
+    if (error.code === "23505") return { error: `Il meta ${code} è già stato usato: scegli un altro nome.` };
+    return { error: "Non sono riuscito ad avviare il nuovo meta." };
+  }
+
+  revalidatePath("/onepiece/admin/meta");
+  revalidatePath("/onepiece/leader");
+  return { ok: true };
+}

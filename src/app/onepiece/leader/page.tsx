@@ -17,6 +17,10 @@ async function Board({ searchParams }: { searchParams: Promise<{ demo?: string }
   const { data: auth } = await supabase.auth.getUser();
   const op = supabase.schema("onepiece");
 
+  // Il meta in corso: il ranking e "il tuo voto" riguardano solo quello.
+  const current = await op.from("rating_metas").select("code").eq("is_current", true).maybeSingle();
+  const meta: string = current.data?.code ?? "";
+
   const [leaders, summary, mine] = await Promise.all([
     op
       .from("leaders")
@@ -28,10 +32,11 @@ async function Board({ searchParams }: { searchParams: Promise<{ demo?: string }
       .from("leader_ratings")
       .select("leader_code, difficulty, competitive, fun")
       .eq("user_id", auth.user?.id ?? "")
+      .eq("meta", meta)
       .overrideTypes<({ leader_code: string } & Scores)[], { merge: false }>(),
   ]);
 
-  if (leaders.error || summary.error || mine.error) {
+  if (!meta || leaders.error || summary.error || mine.error) {
     return (
       <main className="p-4">
         <p role="alert" className="brutal-card bg-brand-red p-4 font-bold">
@@ -53,7 +58,7 @@ async function Board({ searchParams }: { searchParams: Promise<{ demo?: string }
             : { difficulty: Number(r.difficulty), competitive: Number(r.competitive), fun: Number(r.fun) },
       }));
 
-  return <LeaderBoard leaders={all} summaries={summaries} myRatings={mine.data ?? []} isDemo={isDemo} />;
+  return <LeaderBoard meta={meta} leaders={all} summaries={summaries} myRatings={mine.data ?? []} isDemo={isDemo} />;
 }
 
 export default function LeaderPage({ searchParams }: PageProps<"/onepiece/leader">) {

@@ -8,7 +8,8 @@ export type VoteState = { ok?: boolean; error?: string };
 
 const CODE = /^[A-Z0-9]+-\d{3}$/;
 
-// Un voto per utente per leader: rivotando si aggiorna il proprio.
+// Un voto per utente per leader in ogni meta: rivotando si aggiorna il proprio.
+// Il meta non arriva dal client: lo mette il database (quello in corso).
 export async function saveRating(_prev: VoteState, fd: FormData): Promise<VoteState> {
   const code = fd.get("leader_code");
   if (typeof code !== "string" || !CODE.test(code)) return { error: "Leader non valido." };
@@ -30,7 +31,7 @@ export async function saveRating(_prev: VoteState, fd: FormData): Promise<VoteSt
     .from("leader_ratings")
     .upsert(
       { leader_code: code, user_id: auth.user.id, ...scores, updated_at: new Date().toISOString() },
-      { onConflict: "leader_code,user_id" },
+      { onConflict: "meta,leader_code,user_id" },
     );
   if (error) return { error: "Non sono riuscito a salvare il voto." };
 

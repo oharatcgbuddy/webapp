@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { createClient } from "@/lib/supabase/server";
+import { CrowdMetaForm } from "./crowd-meta-form";
 import { MetaForm, type MetaLeader } from "./meta-form";
 
 type LeaderRow = MetaLeader & { meta_position: number | null };
@@ -19,6 +20,13 @@ async function MetaLoader() {
     .maybeSingle();
   // Pagina riservata agli admin: per gli altri non esiste.
   if (!me?.is_admin) notFound();
+
+  const { data: ratingMeta } = await supabase
+    .schema("onepiece")
+    .from("rating_metas")
+    .select("code")
+    .eq("is_current", true)
+    .maybeSingle();
 
   const { data, error } = await supabase
     .schema("onepiece")
@@ -46,6 +54,7 @@ async function MetaLoader() {
 
   return (
     <main className="space-y-4 p-4">
+      {ratingMeta && <CrowdMetaForm current={ratingMeta.code as string} />}
       <p className="brutal-card p-3 text-sm">
         I leader che scegli compaiono in cima al selettore, in questo ordine, come riquadri da toccare.
         Immagini caricate: <strong>{withImage}</strong> su {leaders.length}.

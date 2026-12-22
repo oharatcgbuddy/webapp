@@ -223,10 +223,22 @@ const knownLeaders = new Set(leaders.map((l) => l.card_code));
 const newLeaders = [...cards.values()].filter((c) => c.type === "Leader" && !knownLeaders.has(c.card_code));
 console.log(`Leader nuovi da creare: ${newLeaders.length}${newLeaders.length ? " (" + newLeaders.map((l) => `${l.card_code} ${l.name}`).join(", ") + ")" : ""}`);
 
-const { data: existingCards, error: cardsErr } = await op.from("cards").select("card_code, image_path");
-if (cardsErr) {
-  console.error("Non riesco a leggere le carte:", cardsErr.message);
-  process.exit(1);
+// Supabase restituisce al massimo 1000 righe per richiesta: si legge a pagine, altrimenti le carte oltre la
+// millesima sembrerebbero senza immagine e verrebbero ricaricate anche senza --force.
+const PAGE = 1000;
+const existingCards = [];
+for (;;) {
+  const { data, error } = await op
+    .from("cards")
+    .select("card_code, image_path")
+    .order("card_code")
+    .range(existingCards.length, existingCards.length + PAGE - 1);
+  if (error) {
+    console.error("Non riesco a leggere le carte:", error.message);
+    process.exit(1);
+  }
+  if (data.length === 0) break;
+  existingCards.push(...data);
 }
 const haveImage = new Set(existingCards.filter((c) => c.image_path).map((c) => c.card_code));
 console.log(`Carte già nel database: ${existingCards.length} (con immagine: ${haveImage.size})`);

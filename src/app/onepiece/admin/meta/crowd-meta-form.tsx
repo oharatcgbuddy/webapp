@@ -29,7 +29,7 @@ export function CrowdMetaForm({ current }: { current: string }) {
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" name="confirm" required className="mt-1 h-4 w-4 shrink-0 accent-ink" />
           <span>
-            Il ranking riparte da zero: voti e grafico di {current} non si vedranno più e il meta non si potrà riaprire.
+            Il ranking riparte da zero: {current} resterà consultabile, ma non si potrà più votare né riaprire.
           </span>
         </label>
         <button type="submit" disabled={pending} className="brutal-btn w-full bg-brand-red disabled:opacity-60">

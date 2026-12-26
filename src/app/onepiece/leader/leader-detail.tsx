@@ -72,10 +72,12 @@ function VoteForm({ code, mine }: { code: string; mine?: Scores }) {
 
 export function LeaderDetail({
   leader,
+  canVote,
   summary,
   mine,
 }: {
   leader: BoardLeader;
+  canVote: boolean;
   summary?: RatingSummary;
   mine?: Scores;
 }) {
@@ -132,11 +134,19 @@ export function LeaderDetail({
         </dl>
       ) : (
         <p className="text-sm font-medium">
-          {missing === 1 ? "Manca 1 voto" : `Mancano ${missing} voti`} per vedere le medie.
+          {canVote
+            ? `${missing === 1 ? "Manca 1 voto" : `Mancano ${missing} voti`} per vedere le medie.`
+            : `Meno di ${MIN_VOTES} voti in questo meta: le medie non sono disponibili.`}
         </p>
       )}
 
-      <VoteForm key={leader.card_code} code={leader.card_code} mine={mine} />
+      {canVote && <VoteForm key={leader.card_code} code={leader.card_code} mine={mine} />}
+      {!canVote && mine && (
+        <p className="border-t-[3px] border-ink pt-3 text-sm">
+          <strong>Il tuo voto:</strong>{" "}
+          {METRICS.map(({ key, label }) => `${label} ${formatSigned(mine[key])}`).join(" · ")}
+        </p>
+      )}
     </div>
   );
 }

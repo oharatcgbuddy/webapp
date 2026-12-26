@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { CARD_RATIO, cardImageUrl } from "@/lib/card-images";
 import {
@@ -14,6 +14,7 @@ import {
 import { LeaderPicker } from "../risultati/track/leader-picker";
 import { LeaderChart } from "./leader-chart";
 import { LeaderDetail } from "./leader-detail";
+import { BOARD_SELECT } from "./meta-select";
 
 export type BoardLeader = {
   card_code: string;
@@ -27,12 +28,17 @@ const PENDING_VISIBLE = 5;
 
 export function LeaderBoard({
   meta,
+  isCurrent,
+  selector,
   leaders,
   summaries,
   myRatings,
   isDemo,
 }: {
   meta: string;
+  // Un meta chiuso si consulta soltanto.
+  isCurrent: boolean;
+  selector?: ReactNode;
   leaders: BoardLeader[];
   summaries: RatingSummary[];
   myRatings: ({ leader_code: string } & Scores)[];
@@ -71,33 +77,37 @@ export function LeaderBoard({
         </p>
       )}
 
-      <div role="group" aria-label="Scegli il grafico" className="grid grid-cols-3 gap-2">
-        {CHARTS.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            aria-pressed={c.id === chart.id}
-            onClick={() => setChartId(c.id)}
-            className={`border-[3px] border-ink px-1 py-2 text-xs font-bold leading-tight ${
-              c.id === chart.id ? "bg-brand-yellow shadow-brutal-sm" : "bg-white"
-            }`}
-          >
-            {metricLabel(c.x)}
-            <span className="block">× {metricLabel(c.y)}</span>
-          </button>
-        ))}
+      <div className="flex gap-2">
+        {selector}
+        <label className="block min-w-0 flex-1 text-xs font-bold uppercase">
+          Grafico
+          <select value={chart.id} onChange={(e) => setChartId(e.target.value)} className={BOARD_SELECT}>
+            {CHARTS.map((c) => (
+              <option key={c.id} value={c.id}>
+                {metricLabel(c.x)}/{metricLabel(c.y)}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
+      {!isCurrent && (
+        <p className="brutal-card bg-brand-yellow p-3 text-sm font-bold">
+          Il meta {meta} è chiuso: puoi consultare il ranking, ma non votare.
+        </p>
+      )}
 
       <LeaderChart meta={meta} x={chart.x} y={chart.y} points={points} leaders={byCode} onSelect={setSelected} />
       <p className="text-sm">
         {points.length === 0
-          ? `Il grafico è ancora vuoto: un leader compare quando raccoglie ${MIN_VOTES} voti.`
+          ? isCurrent
+            ? `Il grafico è ancora vuoto: un leader compare quando raccoglie ${MIN_VOTES} voti.`
+            : `Nessun leader ha raggiunto ${MIN_VOTES} voti in questo meta.`
           : `Tocca un leader per i dettagli. Compaiono quelli con almeno ${MIN_VOTES} voti.`}
       </p>
 
       {pending.length > 0 && (
         <section className="space-y-2">
-          <h2 className="font-black uppercase">Quasi sul grafico</h2>
+          <h2 className="font-black uppercase">{isCurrent ? "Quasi sul grafico" : "Rimasti fuori dal grafico"}</h2>
           <ul className="space-y-2">
             {pending.map((s) => {
               const leader = byCode.get(s.leader_code);
@@ -129,14 +139,16 @@ export function LeaderBoard({
         </section>
       )}
 
-      <section>
-        <LeaderPicker
-          name="leader"
-          label="Vota un leader"
-          leaders={leaders}
-          onChange={(code) => code && setSelected([code])}
-        />
-      </section>
+      {isCurrent && (
+        <section>
+          <LeaderPicker
+            name="leader"
+            label="Vota un leader"
+            leaders={leaders}
+            onChange={(code) => code && setSelected([code])}
+          />
+        </section>
+      )}
 
       <dialog
         ref={dialog}
@@ -152,6 +164,7 @@ export function LeaderBoard({
           {single && (
             <LeaderDetail
               leader={single}
+              canVote={isCurrent}
               summary={summaryByCode.get(single.card_code)}
               mine={myRatings.find((r) => r.leader_code === single.card_code)}
             />

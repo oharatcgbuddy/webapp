@@ -14,6 +14,7 @@ import {
 import { LeaderPicker } from "../risultati/track/leader-picker";
 import { LeaderChart } from "./leader-chart";
 import { LeaderDetail } from "./leader-detail";
+import { BOARD_SELECT } from "./meta-select";
 
 export type BoardLeader = {
   card_code: string;
@@ -76,29 +77,24 @@ export function LeaderBoard({
         </p>
       )}
 
-      {selector}
+      <div className="flex gap-2">
+        {selector}
+        <label className="block min-w-0 flex-1 text-xs font-bold uppercase">
+          Grafico
+          <select value={chart.id} onChange={(e) => setChartId(e.target.value)} className={BOARD_SELECT}>
+            {CHARTS.map((c) => (
+              <option key={c.id} value={c.id}>
+                {metricLabel(c.x)}/{metricLabel(c.y)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       {!isCurrent && (
         <p className="brutal-card bg-brand-yellow p-3 text-sm font-bold">
           Il meta {meta} è chiuso: puoi consultare il ranking, ma non votare.
         </p>
       )}
-
-      <div role="group" aria-label="Scegli il grafico" className="grid grid-cols-3 gap-2">
-        {CHARTS.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            aria-pressed={c.id === chart.id}
-            onClick={() => setChartId(c.id)}
-            className={`border-[3px] border-ink px-1 py-2 text-xs font-bold leading-tight ${
-              c.id === chart.id ? "bg-brand-yellow shadow-brutal-sm" : "bg-white"
-            }`}
-          >
-            {metricLabel(c.x)}
-            <span className="block">× {metricLabel(c.y)}</span>
-          </button>
-        ))}
-      </div>
 
       <LeaderChart meta={meta} x={chart.x} y={chart.y} points={points} leaders={byCode} onSelect={setSelected} />
       <p className="text-sm">
